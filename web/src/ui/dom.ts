@@ -47,6 +47,9 @@ export function toast(message: string, kind: 'info' | 'error' = 'info'): void {
 }
 
 export function errorMessage(e: unknown): string {
+  // Bluefy sometimes rejects with nothing but a number, e.g. "2".
+  const bare = e instanceof Error ? e.message : String(e);
+  if (/^\d+$/.test(bare)) return `Bluetooth connection failed (code ${bare}). Move closer to the blind and try again.`;
   if (e instanceof DOMException && e.name === 'NotFoundError') {
     return /cancel/i.test(e.message) ? 'No blind selected.' : `Bluetooth error: ${e.message}`;
   }

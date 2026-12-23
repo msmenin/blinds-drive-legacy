@@ -1,5 +1,5 @@
 import { DeviceConnection, knownDevices, LogEntry, pickDevice, WrongPasswordError } from './ble/connection';
-import { findDevice, SavedDevice, updateDevice, upsertDevice } from './store';
+import { findDevice, removeDevice, SavedDevice, upsertDevice } from './store';
 import { promptDialog } from './ui/dom';
 
 /** The one live connection (the app controls one blind at a time). */
@@ -71,53 +71,66 @@ async function loginLoop(conn: DeviceConnection, initial: number | null): Promis
   return null;
 }
 
-/** "Add a blind": open the picker for any blind, log in, save it. */
-export async function addDevice(): Promise<SavedDevice | null> {
-  const device = await pickDevice();
-  const existing = findDevice(device.id, device.name);
+/** Log in and store the blind. A known blind keeps its label, and its saved password is tried first. */
+async function loginAndSave(device: BluetoothDevice, existing?: SavedDevice): Promise<SavedDevice | null> {
   const conn = await openConnection(device);
-  const pw = await loginLoop(conn, null);
+  const pw = await loginLoop(conn, existing?.password ?? null);
   if (pw === null) {
     conn.disconnect();
     return null;
   }
+  const name = existing?.name || device.name || 'Blind';
   const saved: SavedDevice = {
+    // device.id can differ across browsers; keep the record keyed to what this browser reports.
     id: device.id,
-    name: device.name ?? 'Blind',
-    label: existing?.label ?? device.name ?? 'Blind',
+    name,
+    label: existing?.label ?? name,
     password: pw,
     lastSeen: Date.now(),
     settings: conn.state.settings,
   };
+  if (existing && existing.id !== saved.id) removeDevice(existing.id);
   upsertDevice(saved);
   currentSavedId = saved.id;
   return saved;
 }
+
+/** "Add a blind": open the picker for any blind, log in, save it. */
+export async function addDevice(): Promise<SavedDevice | null> {
+  const device = await pickDevice();
+  return loginAndSave(device, findDevice(device.id, device.name));
+}
+
+/** Blinds whose last reconnect failed: their next tap opens the same unfiltered picker as "Add a blind". */
+const needsPicker = new Set<string>();
 
 /** Reconnect to a saved blind. Must be called from a tap (the picker needs a user gesture). */
 export async function connectSaved(saved: SavedDevice): Promise<DeviceConnection | null> {
   const live = getConnection(saved.id);
   if (live) return live;
 
-  let device = (await knownDevices()).find((d) => d.id === saved.id);
-  if (!device) device = await pickDevice(saved.name || undefined);
-
-  const conn = await openConnection(device);
-  const pw = await loginLoop(conn, saved.password);
-  if (pw === null) {
-    conn.disconnect();
-    return null;
+  const viaPicker = needsPicker.has(saved.id);
+  let step = 'finding the blind';
+  try {
+    let device = viaPicker ? undefined : (await knownDevices()).find((d) => d.id === saved.id);
+    if (!device) {
+      step = 'opening the picker';
+      device = await pickDevice(viaPicker ? undefined : saved.name || undefined);
+    }
+    step = 'connecting';
+    // The open picker can return a different blind: never apply this one's record to it.
+    const same = device.id === saved.id || (!!saved.name && device.name === saved.name);
+    const result = await loginAndSave(device, same ? saved : findDevice(device.id, device.name));
+    needsPicker.delete(saved.id);
+    return result && current;
+  } catch (e) {
+    const detail = e instanceof Error ? `${e.name}: ${e.message}` : String(e);
+    pushLog({ at: new Date(), dir: 'error', text: `Reconnect failed while ${step}: ${detail}` });
+    if (viaPicker) throw e;
+    needsPicker.add(saved.id);
+    // No automatic retry: the picker needs a fresh tap, and the user may simply have cancelled.
+    throw new Error(`Couldn’t reconnect. Tap ${saved.label} again and choose it from the list.`);
   }
-  // device.id can differ across browsers; keep the record keyed to what this browser reports.
-  const patch = { password: pw, lastSeen: Date.now(), settings: conn.state.settings };
-  if (device.id !== saved.id) {
-    upsertDevice({ ...saved, ...patch, id: device.id });
-    currentSavedId = device.id;
-  } else {
-    updateDevice(saved.id, patch);
-    currentSavedId = saved.id;
-  }
-  return conn;
 }
 
 export function currentSavedDeviceId(): string | null {
