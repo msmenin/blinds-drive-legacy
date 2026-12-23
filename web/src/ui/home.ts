@@ -5,6 +5,7 @@ import { DEVICE_TYPE_LABELS } from '../protocol/commands';
 import { errorMessage, h, toast } from './dom';
 import { logButton } from './log';
 import type { View } from './view';
+import { BLUEFY_STORE, bluefyLink, platformOf } from '../platform';
 
 export function homeView(): View {
   const devices = loadDevices();
@@ -69,18 +70,52 @@ export function homeView(): View {
     'main',
     { class: 'page home' },
     h('header', { class: 'home-head' }, h('h1', {}, 'Blinds'), logButton()),
-    bluetoothAvailable()
-      ? null
-      : h(
-          'div',
-          { class: 'notice' },
-          h('strong', {}, 'This browser can’t use Bluetooth.'),
-          ' On iPhone, open this page in the free Bluefy browser. On Android or a computer, use Chrome or Edge.',
-        ),
+    bluetoothAvailable() ? null : unsupportedNotice(),
     list,
     add,
+    browserGuide(),
   );
   return { el };
+}
+
+/** Shown when this browser has no Web Bluetooth: what to do on the device they're holding. */
+function unsupportedNotice(): HTMLElement {
+  const platform = platformOf(navigator);
+  if (platform === 'ios') {
+    return h(
+      'div',
+      { class: 'notice stack' },
+      h('p', {}, h('strong', {}, 'Open this page in Bluefy.'), ' Safari and Chrome on iPhone and iPad can’t connect to blinds. Bluefy is a free browser that can.'),
+      h(
+        'div',
+        { class: 'row wrap' },
+        h('a', { class: 'btn primary', href: bluefyLink(`${location.origin}/`) }, 'Open in Bluefy'),
+        h('a', { class: 'btn', href: BLUEFY_STORE }, 'Get Bluefy'),
+      ),
+    );
+  }
+  return h(
+    'p',
+    { class: 'notice' },
+    h('strong', {}, 'Open this page in Chrome.'),
+    platform === 'android' ? ' This browser can’t connect to blinds.' : ' This browser can’t connect to blinds. Edge works too.',
+  );
+}
+
+/** Which browser to use on each device, for anyone setting up another phone. */
+function browserGuide(): HTMLElement {
+  return h(
+    'section',
+    { class: 'browser-guide' },
+    h('h2', {}, 'Which browser to use'),
+    h(
+      'dl',
+      {},
+      h('div', {}, h('dt', {}, 'iPhone and iPad'), h('dd', {}, h('a', { href: BLUEFY_STORE }, 'Bluefy'), ' (free app)')),
+      h('div', {}, h('dt', {}, 'Android and computers'), h('dd', {}, 'Chrome or Edge')),
+    ),
+    h('p', {}, 'Each browser keeps its own list, so add your blinds once in the one you’ll use.'),
+  );
 }
 
 /** A tiny blind drawn at its last known position. */

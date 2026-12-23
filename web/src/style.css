@@ -283,6 +283,15 @@ input.switch:checked::after {
   color: inherit;
 }
 
+a.btn {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+.row.wrap {
+  flex-wrap: wrap;
+}
+
 /* ---- home ---------------------------------------------------------------- */
 .home-head {
   display: flex;
@@ -293,6 +302,36 @@ input.switch:checked::after {
 .home-head h1 {
   font-size: 2.2rem;
 }
+.browser-guide {
+  margin-top: auto; /* sits at the foot of the page, out of the way of the blinds */
+  padding-top: 16px;
+  color: var(--ink-soft);
+  font-size: 0.9rem;
+}
+.browser-guide h2 {
+  font-size: 1rem;
+  color: var(--ink);
+}
+.browser-guide dl {
+  margin: 8px 0;
+}
+.browser-guide dl > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 16px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--line);
+}
+.browser-guide dd {
+  margin: 0;
+  color: var(--ink);
+}
+.browser-guide a {
+  color: inherit;
+  font-weight: 700;
+}
+
 .device-list {
   list-style: none;
   padding: 0;
