@@ -62,6 +62,10 @@ export async function pickDevice(name?: string): Promise<BluetoothDevice> {
     if (e instanceof Error && /pars/i.test(e.message)) {
       return navigator.bluetooth.requestDevice({ acceptAllDevices: true, optionalServices: [SERVICE_UUID] });
     }
+    // Brave ships with Web Bluetooth blocked: "Web Bluetooth API globally disabled."
+    if (e instanceof Error && /globally disabled/i.test(e.message)) {
+      throw new Error('Bluetooth is turned off in this browser. In Brave, open brave://flags, search for Bluetooth, turn on Web Bluetooth and relaunch. Or use Chrome.');
+    }
     // Chrome throws NotFoundError both for "user cancelled" and, without showing a chooser,
     // for "Bluetooth adapter not available" (off, or the OS denied the browser access).
     if (e instanceof DOMException && e.name === 'NotFoundError' && !/cancel/i.test(e.message)) {

@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { DeviceConnection, WrongPasswordError } from './connection';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { DeviceConnection, pickDevice, WrongPasswordError } from './connection';
 import { createMockDevice } from './mock';
 
 const until = async (fn: () => boolean, ms = 3000) => {
@@ -93,5 +93,15 @@ describe('DeviceConnection against the simulated blind', () => {
     conn.disconnect();
     await expect(p).rejects.toThrow('Disconnected');
     expect(conn.connected).toBe(false);
+  });
+});
+
+describe('pickDevice', () => {
+  afterEach(() => vi.unstubAllGlobals());
+  it('explains how to turn Web Bluetooth on when Brave blocks it', async () => {
+    vi.stubGlobal('location', { search: '' });
+    const blocked = new DOMException('Web Bluetooth API globally disabled.', 'NotFoundError');
+    vi.stubGlobal('navigator', { bluetooth: { requestDevice: () => Promise.reject(blocked), getAvailability: async () => false } });
+    await expect(pickDevice()).rejects.toThrow(/brave:\/\/flags/);
   });
 });

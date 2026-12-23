@@ -85,7 +85,7 @@ function unsupportedNotice(): HTMLElement {
     return h(
       'div',
       { class: 'notice stack' },
-      h('p', {}, h('strong', {}, 'Open this page in Bluefy.'), ' Safari and Chrome on iPhone and iPad can’t connect to blinds. Bluefy is a free browser that can.'),
+      h('p', {}, h('strong', {}, 'Open this page in Bluefy.'), ' On iPhone and iPad, Safari, Chrome, Firefox and other browsers can’t connect to blinds. Bluefy is a free one that can.'),
       h(
         'div',
         { class: 'row wrap' },
@@ -98,7 +98,8 @@ function unsupportedNotice(): HTMLElement {
     'p',
     { class: 'notice' },
     h('strong', {}, 'Open this page in Chrome.'),
-    platform === 'android' ? ' This browser can’t connect to blinds.' : ' This browser can’t connect to blinds. Edge works too.',
+    ' This browser can’t connect to blinds. Edge and Opera work too.',
+    'brave' in navigator ? ' To stay in Brave, turn on Web Bluetooth in brave://flags.' : null,
   );
 }
 
@@ -112,8 +113,9 @@ function browserGuide(): HTMLElement {
       'dl',
       {},
       h('div', {}, h('dt', {}, 'iPhone and iPad'), h('dd', {}, h('a', { href: BLUEFY_STORE }, 'Bluefy'), ' (free app)')),
-      h('div', {}, h('dt', {}, 'Android and computers'), h('dd', {}, 'Chrome or Edge')),
+      h('div', {}, h('dt', {}, 'Android and computers'), h('dd', {}, 'Chrome, Edge or Opera')),
     ),
+    h('p', {}, 'Firefox and Safari can’t connect to blinds. Brave can once you turn on Web Bluetooth in brave://flags.'),
     h('p', {}, 'Each browser keeps its own list, so add your blinds once in the one you’ll use.'),
   );
 }
