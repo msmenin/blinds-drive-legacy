@@ -93,6 +93,7 @@ export function createMockDevice(name = 'Demo blind'): BluetoothDevice {
       case T.TIMER: {
         const slot = p[0];
         if (p[1] === 1) timers.splice(slot - 1, 1);
+        else if (p.slice(3).every((b) => b === 0)) timers[slot - 1][0] = p[2]; // switch-only (assumed)
         else timers[slot - 1] = [p[2], p[3], p[4], p[5], p[6]];
         notify(T.TIMER, [STATUS_OK]);
         break;

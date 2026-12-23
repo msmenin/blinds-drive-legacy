@@ -54,6 +54,25 @@ describe('DeviceConnection against the simulated blind', () => {
     expect(conn.state.timers[0]).toMatchObject({ hour: 22, percent: 100 });
   }, 15000);
 
+  it('switches a timer off and on with the switch-only command, keeping its schedule', async () => {
+    const { conn, tx } = await session();
+    await conn.login(1234);
+    const original = conn.state.timers[0];
+    expect(original.enabled).toBe(true);
+
+    for (const enabled of [false, true]) {
+      await conn.setTimerEnabled(1, enabled);
+      // Updated as soon as the blind accepts, without waiting for a readback.
+      expect(conn.state.timers[0]).toEqual({ ...original, enabled });
+      const before = conn.state.timers;
+      await conn.refresh();
+      await until(() => conn.state.timers !== before);
+      expect(conn.state.timers[0]).toEqual({ ...original, enabled });
+    }
+    expect(tx).toContain('00 FF 00 00 9A 15 07 01 00 01 00 00 00 00 88');
+    expect(tx).toContain('00 FF 00 00 9A 15 07 01 00 00 00 00 00 00 89');
+  });
+
   it('runs a limit setup and a settings write', async () => {
     const { conn } = await session();
     await conn.login(1234);

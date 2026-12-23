@@ -63,6 +63,11 @@ describe('encoders', () => {
     expect(hex(C.encodeTimerDelete(2))).toBe(h('00FF00009A15070201000000000 08B'));
   });
 
+  it('timer switch: slot 1 off / slot 2 on, all other fields zero (sendTimingSwitchCommand)', () => {
+    expect(hex(C.encodeTimerSwitch(1, false))).toBe(h('00FF00009A1507 01000000000000 89'));
+    expect(hex(C.encodeTimerSwitch(2, true))).toBe(h('00FF00009A1507 02000100000000 8B'));
+  });
+
   it('season: summer on, both triggers, open 2 close 7, all day', () => {
     const f = C.encodeSeason({
       kind: 'summer', enabled: true, openByLight: true, closeByLight: true,

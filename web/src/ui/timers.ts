@@ -34,13 +34,13 @@ export function timersView({ conn }: DeviceCtx): View {
         timers.map((t) => {
           const toggle = h('input', { type: 'checkbox', class: 'switch', checked: t.enabled, 'aria-label': 'Timer on' });
           toggle.addEventListener('change', async () => {
+            toggle.disabled = true;
             try {
-              // Resend the whole entry: safer than the original's zeroed "switch only" payload.
-              await conn.setTimer({ ...t, enabled: toggle.checked });
-              await conn.refresh();
+              await conn.setTimerEnabled(t.slot, toggle.checked);
+              await conn.refresh(); // read back what the blind actually stored
             } catch (e) {
-              toggle.checked = !toggle.checked;
               toast(errorMessage(e), 'error');
+              render();
             }
           });
           return h(

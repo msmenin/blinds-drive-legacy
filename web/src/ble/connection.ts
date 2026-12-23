@@ -229,6 +229,13 @@ export class DeviceConnection {
     await this.expectOk(C.encodeTimer(t), C.T.TIMER);
   }
 
+  /** Toggles a timer, then updates local state once the blind accepts, as the original app did. */
+  async setTimerEnabled(slot: number, enabled: boolean): Promise<void> {
+    await this.expectOk(C.encodeTimerSwitch(slot, enabled), C.T.TIMER);
+    this.state.timers = this.state.timers.map((t) => (t.slot === slot ? { ...t, enabled } : t));
+    this.emit('state', this.state);
+  }
+
   /** Delete replies are odd in the original (A5 triggered a refresh); treat any reply as done. */
   async deleteTimer(slot: number): Promise<void> {
     await this.request(C.encodeTimerDelete(slot), C.T.TIMER, 3000).catch(() => null);

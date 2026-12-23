@@ -162,6 +162,12 @@ export function encodeTimer(t: Timer): Uint8Array {
   ]);
 }
 
+/** On/off only: the original app's list toggle zeroes every other field (sendTimingSwitchCommand). */
+export function encodeTimerSwitch(slot: number, enabled: boolean): Uint8Array {
+  checkSlot(slot);
+  return buildFrame(T.TIMER, [slot, 0x00, enabled ? 1 : 0, 0, 0, 0, 0]);
+}
+
 export function encodeTimerDelete(slot: number): Uint8Array {
   checkSlot(slot);
   return buildFrame(T.TIMER, [slot, 0x01, 0, 0, 0, 0, 0]);
